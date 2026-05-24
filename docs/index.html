@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Genetic Algorithm Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Noto+Sans+Arabic:wght@400;600;700&family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <p class="bismillah" lang="ar" dir="rtl">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark">⬡</span>
+        <div class="brand-text">
+          <h1 data-i18n="title">شبیه‌ساز تعاملی الگوریتم ژنتیک</h1>
+          <p class="subtitle" data-i18n="subtitle">از OneMax تا TSP — مراحل، پارامترها و فرمول‌ها با انیمیشن گام‌به‌گام</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" id="theme-dark" class="theme-btn active" data-theme-pick="dark" aria-pressed="true" data-i18n="theme_dark">شب</button>
+          <button type="button" id="theme-light" class="theme-btn" data-theme-pick="light" aria-pressed="false" data-i18n="theme_light">روز</button>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="lang-fa" class="lang-btn active" aria-pressed="true">فارسی</button>
+          <button type="button" id="lang-ar" class="lang-btn" aria-pressed="false">العربية</button>
+          <button type="button" id="lang-en" class="lang-btn" aria-pressed="false">English</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout layout-ga" id="layout-ga">
+      <div class="layout-main">
+        <section class="panel intro-panel">
+          <h2 data-i18n="intro_title">ایدهٔ آموزشی</h2>
+          <p class="lead" data-i18n="intro_p1"></p>
+          <ul class="bullets">
+            <li data-i18n="bullet_pop"></li>
+            <li data-i18n="bullet_select"></li>
+            <li data-i18n="bullet_cross"></li>
+            <li data-i18n="bullet_mut"></li>
+          </ul>
+          <p class="small muted" data-i18n="repro_note"></p>
+        </section>
+
+        <section class="panel controls-panel">
+          <h2 data-i18n="controls_title">کنترل‌ها</h2>
+          <div class="control-grid">
+            <label class="field">
+              <span data-i18n="label_problem">مسئله</span>
+              <select id="select-problem" class="select-input">
+                <option value="onemax" data-i18n-opt="problem_onemax"></option>
+                <option value="sphere" data-i18n-opt="problem_sphere"></option>
+                <option value="knapsack" data-i18n-opt="problem_knapsack"></option>
+                <option value="tsp" data-i18n-opt="problem_tsp"></option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="label_seed">بذرهٔ تصادفی</span>
+              <input type="number" id="input-seed" value="42" min="0" max="999999" step="1" />
+            </label>
+            <label class="field">
+              <span data-i18n="label_pop">اندازهٔ جمعیت</span>
+              <input type="number" id="input-pop" value="40" min="10" max="120" step="2" />
+            </label>
+            <label class="field">
+              <span data-i18n="label_gens">حداکثر نسل</span>
+              <input type="number" id="input-gens" value="80" min="5" max="300" step="5" />
+            </label>
+            <label class="field">
+              <span data-i18n="label_pc">احتمال تقاطع p<sub>c</sub></span>
+              <input type="range" id="slider-pc" min="0" max="1" step="0.05" value="0.85" />
+              <output id="out-pc">0.85</output>
+            </label>
+            <label class="field">
+              <span data-i18n="label_pm">احتمال جهش p<sub>m</sub></span>
+              <input type="range" id="slider-pm" min="0" max="0.5" step="0.01" value="0.08" />
+              <output id="out-pm">0.08</output>
+            </label>
+            <label class="field">
+              <span data-i18n="label_tournament">اندازهٔ تورنمنت</span>
+              <input type="number" id="input-tournament" value="3" min="2" max="8" step="1" />
+            </label>
+            <label class="field">
+              <span data-i18n="label_elite">نخبه‌گذاری (تعداد)</span>
+              <input type="number" id="input-elite" value="2" min="0" max="10" step="1" />
+            </label>
+            <label class="field field-problem" id="field-chrom-len">
+              <span data-i18n="label_chrom_len">طول کروموزوم (بیت)</span>
+              <input type="number" id="input-chrom-len" value="24" min="8" max="64" step="4" />
+            </label>
+            <label class="field field-problem" id="field-tsp-cities" style="display:none">
+              <span data-i18n="label_tsp_cities">تعداد شهرها</span>
+              <input type="number" id="input-tsp-cities" value="12" min="5" max="20" step="1" />
+            </label>
+            <label class="field">
+              <span data-i18n="label_anim_delay">تأخیر انیمیشن، میلی‌ثانیه</span>
+              <input type="number" id="input-anim-delay" value="120" min="0" max="800" step="10" />
+            </label>
+          </div>
+
+          <div class="btn-row btn-row-panel">
+            <button type="button" data-action="init" class="btn primary" data-i18n="btn_init">ایجاد جمعیت اولیه</button>
+            <button type="button" data-action="step" class="btn" data-i18n="btn_step">یک نسل جلو</button>
+            <button type="button" data-action="play" class="btn" data-i18n="btn_play">پخش خودکار</button>
+            <button type="button" data-action="run-all" class="btn" data-i18n="btn_run_all">اجرای کامل</button>
+            <button type="button" data-action="stop" class="btn danger" data-i18n="btn_stop" style="display:none">توقف</button>
+            <button type="button" data-action="reset" class="btn" data-i18n="btn_reset">بازنشانی</button>
+          </div>
+
+          <p id="status-line" class="status-line muted small" aria-live="polite"></p>
+
+          <div class="metrics-row">
+            <div class="metric-tile best">
+              <span class="label" data-i18n="metric_best">بهترین برازندگی</span>
+              <span class="value" id="metric-best">—</span>
+            </div>
+            <div class="metric-tile avg">
+              <span class="label" data-i18n="metric_avg">میانگین جمعیت</span>
+              <span class="value" id="metric-avg">—</span>
+            </div>
+            <div class="metric-tile gen">
+              <span class="label" data-i18n="metric_gen">نسل فعلی</span>
+              <span class="value" id="metric-gen">0</span>
+            </div>
+            <div class="metric-tile ref">
+              <span class="label" data-i18n="metric_ref">مرجع بهینه (نظری)</span>
+              <span class="value" id="metric-ref">—</span>
+            </div>
+          </div>
+
+          <div class="phase-strip" id="phase-strip" aria-hidden="true">
+            <span class="phase-chip" data-phase="init" data-i18n="phase_init">۱. مقداردهی</span>
+            <span class="phase-chip" data-phase="eval" data-i18n="phase_eval">۲. ارزیابی</span>
+            <span class="phase-chip" data-phase="select" data-i18n="phase_select">۳. انتخاب</span>
+            <span class="phase-chip" data-phase="cross" data-i18n="phase_cross">۴. تقاطع</span>
+            <span class="phase-chip" data-phase="mut" data-i18n="phase_mut">۵. جهش</span>
+            <span class="phase-chip" data-phase="replace" data-i18n="phase_replace">۶. جایگزینی</span>
+          </div>
+        </section>
+
+        <section class="chart-card viz-card">
+          <header class="viz-header">
+            <h2 data-i18n="viz_title">نمای مسئله و جمعیت</h2>
+            <p class="chart-hint" data-i18n="viz_hint"></p>
+          </header>
+          <div class="viz-grid">
+            <div id="plot-main" class="plot-pane-inner plot-main"></div>
+            <div id="plot-fitness" class="plot-pane-inner plot-fitness"></div>
+          </div>
+          <div id="bit-population" class="bit-population" hidden></div>
+        </section>
+      </div>
+
+      <div
+        class="sidebar-gutter"
+        id="sidebar-gutter"
+        role="separator"
+        aria-orientation="vertical"
+        aria-describedby="sidebar-gutter-help"
+        tabindex="0"
+      ></div>
+      <span id="sidebar-gutter-help" class="visually-hidden" data-i18n="sidebar_gutter_help"></span>
+
+      <div class="sidebar-column" id="sidebar-column">
+        <aside class="panel sidebar-panel" id="sidebar">
+          <header class="sidebar-head">
+            <div>
+              <h2 data-i18n="sidebar_title">جزئیات نسل و ریاضی</h2>
+              <p class="sidebar-gen muted small"><span data-i18n="sidebar_gen_label">نسل:</span> <strong id="sidebar-gen-num">0</strong></p>
+            </div>
+            <button type="button" class="btn-icon btn-icon-compact sidebar-close-btn" id="btn-sidebar-close" aria-label="">
+              <span aria-hidden="true">×</span>
+            </button>
+          </header>
+          <div class="sidebar-body">
+            <div class="step-card" id="step-card">
+              <h3 data-i18n="step_title">آخرین عملیات</h3>
+              <p id="step-desc" class="step-desc muted">—</p>
+              <div id="step-detail" class="step-detail"></div>
+            </div>
+            <details class="formula-details" open>
+              <summary data-i18n="formula_title">تابع برازندگی</summary>
+              <div id="formula-fitness" class="formula-katex"></div>
+            </details>
+            <details class="formula-details" open>
+              <summary data-i18n="formula_ga_title">مراحل الگوریتم</summary>
+              <div id="formula-ga" class="formula-katex"></div>
+            </details>
+            <details class="formula-details" open>
+              <summary data-i18n="formula_op_title">عملگر فعلی</summary>
+              <div id="formula-op" class="formula-katex"></div>
+            </details>
+            <details class="formula-details stats-details" open>
+              <summary data-i18n="stats_title">برترین افراد جمعیت</summary>
+              <div class="stats-table-wrap">
+                <table class="stats-table" id="stats-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="th_rank">رتبه</th>
+                      <th data-i18n="th_fitness">برازندگی</th>
+                      <th data-i18n="th_genome">کروموزوم</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stats-tbody"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <nav class="action-dock" id="action-dock" aria-label="Simulation controls">
+      <button type="button" id="btn-toggle-sidebar" data-action="toggle-sidebar" class="btn dock-btn dock-btn-icon sidebar-toggle-btn" aria-pressed="true" aria-controls="sidebar-column" title="">
+        <span class="dock-glyph" aria-hidden="true">◧</span>
+        <span class="dock-label" data-i18n="btn_sidebar_hide">جزئیات</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" data-action="init" class="btn primary dock-btn" data-i18n="btn_init">ایجاد جمعیت</button>
+      <button type="button" data-action="step" class="btn dock-btn" data-i18n="btn_step">یک نسل</button>
+      <button type="button" data-action="play" class="btn dock-btn" data-i18n="btn_play">پخش</button>
+      <button type="button" data-action="run-all" class="btn dock-btn" data-i18n="btn_run_all">اجرای کامل</button>
+      <button type="button" data-action="stop" class="btn danger dock-btn" data-i18n="btn_stop" style="display:none">توقف</button>
+      <button type="button" data-action="reset" class="btn dock-btn" data-i18n="btn_reset">بازنشانی</button>
+    </nav>
+
+    <footer class="site-footer">
+      <span data-i18n="footer">تهیه‌شده توسط محمد خالوئی · khalooei@aut.ac.ir · mohammad.khalooei@sharif.edu</span>
+    </footer>
+  </div>
+
+  <script defer src="static/app.js"></script>
+</body>
+</html>
